@@ -1,39 +1,33 @@
-.PHONY: help install clean build publish test lint format dev
+.PHONY: help clean test build package
 
+PLUGIN_NAME := projects
+WASM_TARGET := wasm32-wasip1
+WASM_OUT := target/$(WASM_TARGET)/release/wox_plugin_projects.wasm
 DIST_DIR := dist
-SRC_DIR := src
-PLUGIN_NAME := $(shell node -p "require('./package.json').name")
+CARGO := $(shell if [ -x "$$HOME/.cargo/bin/cargo" ]; then echo "$$HOME/.cargo/bin/cargo"; else echo cargo; fi)
 
 help:
 	@echo "Available commands:"
-	@echo "  make install  - Install project dependencies"
-	@echo "  make clean    - Clean build directory"
-	@echo "  make build    - Build project"
-	@echo "  make test     - Run tests"
-	@echo "  make lint     - Run linter"
-	@echo "  make format   - Format code"
-	@echo "  make package  - Build and package plugin"
-
-install:
-	pnpm install
+	@echo "  make test    - Run Rust unit tests"
+	@echo "  make build   - Build wasm32-wasip1 release binary"
+	@echo "  make package - Build and package wox.plugin.$(PLUGIN_NAME).wox"
+	@echo "  make clean   - Remove build artifacts"
 
 clean:
-	pnpm run clean
-
-dev:
-	pnpm run dev
-
-lint:
-	pnpm run lint
-
-format:
-	pnpm run prettier:write
-
-build: lint format
-	pnpm run build
+	rm -rf $(DIST_DIR) target wox.plugin.$(PLUGIN_NAME).wox
 
 test:
-	pnpm test
+	$(CARGO) test
 
-package:
-	pnpm package
+build:
+	$(CARGO) build --target $(WASM_TARGET) --release
+	rm -rf $(DIST_DIR)
+	mkdir -p $(DIST_DIR)/images
+	cp $(WASM_OUT) $(DIST_DIR)/wox_plugin_projects.wasm
+	cp plugin.json $(DIST_DIR)/plugin.json
+	cp images/* $(DIST_DIR)/images/
+
+package: build
+	rm -f wox.plugin.$(PLUGIN_NAME).wox
+	cd $(DIST_DIR) && zip -r ../wox.plugin.$(PLUGIN_NAME).wox .
+	rm -rf $(DIST_DIR)
