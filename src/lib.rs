@@ -4,9 +4,9 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 use wox_plugin::{
     export_wox_plugin, Context, CopyParams, HttpFetchBatchOption, HttpFetchOption, InitParams,
-    ListDirOption, LogLevel, MRUData, OpenFolderOption, OpenUrlOption, Query, QueryResponse,
-    QueryResult, QueryResultTail, ReadCacheOption, ReadFileOption, StatPathOption, WoxApi,
-    WoxImage, WoxPlugin, WriteCacheOption,
+    ListDirOption, LogLevel, OpenFolderOption, OpenUrlOption, Query, QueryResponse, QueryResult,
+    QueryResultRestore, QueryResultTail, ReadCacheOption, ReadFileOption,
+    RestoreQueryResultRequest, StatPathOption, WoxApi, WoxImage, WoxPlugin, WriteCacheOption,
 };
 
 const PROJECTS_INDEX_CACHE_KEY: &str = "projects_index";
@@ -106,12 +106,17 @@ fn join_host_path(base: &str, child: &str) -> String {
     };
     let trimmed_base = base.trim_end_matches(['/', '\\']);
     let trimmed_child = child.trim_start_matches(['/', '\\']);
+    let normalized_child = if sep == '\\' {
+        trimmed_child.replace('/', "\\")
+    } else {
+        trimmed_child.replace('\\', "/")
+    };
     if trimmed_base.is_empty() {
-        trimmed_child.to_string()
-    } else if trimmed_child.is_empty() {
+        normalized_child
+    } else if normalized_child.is_empty() {
         trimmed_base.to_string()
     } else {
-        format!("{}{}{}", trimmed_base, sep, trimmed_child)
+        format!("{}{}{}", trimmed_base, sep, normalized_child)
     }
 }
 
@@ -752,10 +757,13 @@ fn build_project_result(
         tails.push(tail);
     }
 
+    let restore_data = HashMap::from([(PROJECT_PATH_CONTEXT_KEY.to_string(), project.path.clone())]);
+
     QueryResult::new(&project.name)
         .with_id(&project.path)
         .with_subtitle(&project.path)
         .with_identity_key(format!("project:{}", project.path))
+        .with_restore(QueryResultRestore::new().with_data(restore_data))
         .with_icon(project_icon(project, icon_cache))
         .with_tails(tails)
         .with_actions(actions)
@@ -781,43 +789,57 @@ impl WoxPlugin for ProjectsPlugin {
             }
         });
 
-        api.on_mru_restore(ctx, |restore_ctx, api, mru_data: MRUData| {
-            let project_path = mru_data.context_data.get(PROJECT_PATH_CONTEXT_KEY)?.trim();
-            if project_path.is_empty() {
-                return None;
-            }
-            let cached_project = ensure_index_cache_loaded(restore_ctx, api)
-                .directories
-                .values()
-                .flat_map(|d| d.projects.iter())
-                .find(|p| p.path == project_path)
-                .cloned();
-
-            let project = match cached_project {
-                Some(p) => p,
-                None => {
-                    let name = project_path
-                        .rsplit(['/', '\\'])
-                        .next()
-                        .filter(|s| !s.is_empty())
-                        .unwrap_or(project_path);
-                    inspect_project(restore_ctx, api, project_path, name)?
-                }
-            };
-
-            let labels = get_action_labels(restore_ctx, api);
-            let icon_cache = ensure_github_icons_loaded(restore_ctx, api);
-            Some(build_project_result(
-                restore_ctx,
-                api,
-                &project,
-                &labels,
-                &icon_cache,
-                now_unix_ms(),
-            ))
-        });
-
         Ok(())
+    }
+
+    fn restore_query_result(
+        &mut self,
+        ctx: &Context,
+        api: &WoxApi,
+        request: RestoreQueryResultRequest,
+    ) -> Result<Option<QueryResult>, String> {
+        let project_path = request
+            .data
+            .get(PROJECT_PATH_CONTEXT_KEY)
+            .map(String::as_str)
+            .or_else(|| request.identity_key.strip_prefix("project:"))
+            .unwrap_or("")
+            .trim();
+        if project_path.is_empty() {
+            return Ok(None);
+        }
+        let cached_project = ensure_index_cache_loaded(ctx, api)
+            .directories
+            .values()
+            .flat_map(|d| d.projects.iter())
+            .find(|p| p.path == project_path)
+            .cloned();
+
+        let project = match cached_project {
+            Some(p) => p,
+            None => {
+                let name = project_path
+                    .rsplit(['/', '\\'])
+                    .next()
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or(project_path);
+                match inspect_project(ctx, api, project_path, name) {
+                    Some(p) => p,
+                    None => return Ok(None),
+                }
+            }
+        };
+
+        let labels = get_action_labels(ctx, api);
+        let icon_cache = ensure_github_icons_loaded(ctx, api);
+        Ok(Some(build_project_result(
+            ctx,
+            api,
+            &project,
+            &labels,
+            &icon_cache,
+            now_unix_ms(),
+        )))
     }
 
     fn query(&mut self, ctx: &Context, api: &WoxApi, query: Query) -> Result<QueryResponse, String> {

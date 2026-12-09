@@ -32,14 +32,6 @@
       "open_url"
     ]
   },
-  "Features": [
-    {
-      "Name": "mru",
-      "Params": {
-        "HashBy": "identityKey"
-      }
-    }
-  ],
   "I18n": {
     "en_US": {
       "plugin_name": "Git Projects",
