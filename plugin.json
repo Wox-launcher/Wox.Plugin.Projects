@@ -7,7 +7,7 @@
   "Name": "i18n:plugin_name",
   "Description": "i18n:plugin_description",
   "Author": "qianlifeng",
-  "Version": "1.0.0",
+  "Version": "1.1.0",
   "MinWoxVersion": "2.5.2",
   "Runtime": "WASM",
   "Website": "https://github.com/Wox-launcher/Wox.Plugin.Projects",
@@ -32,6 +32,34 @@
       "open_url"
     ]
   },
+  "Widgets": [
+    {
+      "Id": "recent-projects",
+      "Name": "i18n:widget_recent_projects_name",
+      "Description": "i18n:widget_recent_projects_description",
+      "Template": "list",
+      "Title": "i18n:widget_recent_projects_name",
+      "TitleIcon": "relative:images/app.svg",
+      "SettingDefinitions": [
+        {
+          "Type": "select",
+          "Value": {
+            "Key": "editor",
+            "Label": "i18n:widget_editor_label",
+            "DefaultValue": "vscode",
+            "Options": [
+              { "Label": "VS Code", "Value": "vscode" },
+              { "Label": "Cursor", "Value": "cursor" },
+              { "Label": "Windsurf", "Value": "windsurf" },
+              { "Label": "Zed", "Value": "zed" },
+              { "Label": "Antigravity", "Value": "antigravity" },
+              { "Label": "i18n:widget_editor_file_manager", "Value": "file_manager" }
+            ]
+          }
+        }
+      ]
+    }
+  ],
   "I18n": {
     "en_US": {
       "plugin_name": "Git Projects",
@@ -53,7 +81,15 @@
       "just_now": "just now",
       "minutes_ago": "%d min ago",
       "hours_ago": "%d hr ago",
-      "days_ago": "%d day ago"
+      "days_ago": "%d day ago",
+      "widget_recent_projects_name": "Recent Git Projects",
+      "widget_recent_projects_description": "Show recently updated local Git repositories",
+      "widget_editor_label": "Open with",
+      "widget_editor_file_manager": "File Manager",
+      "widget_empty_title": "No Git projects found",
+      "widget_empty_subtitle": "Add scan directories in Git Projects settings",
+      "widget_open_project": "Open {title}",
+      "widget_action_open": "Open"
     },
     "zh_CN": {
       "plugin_name": "Git 项目",
@@ -75,7 +111,15 @@
       "just_now": "刚刚",
       "minutes_ago": "%d 分钟前",
       "hours_ago": "%d 小时前",
-      "days_ago": "%d 天前"
+      "days_ago": "%d 天前",
+      "widget_recent_projects_name": "最近 Git 项目",
+      "widget_recent_projects_description": "显示最近有提交的本地 Git 项目并一键打开",
+      "widget_editor_label": "打开方式",
+      "widget_editor_file_manager": "文件管理器",
+      "widget_empty_title": "未找到 Git 项目",
+      "widget_empty_subtitle": "请在插件设置中添加要扫描的项目目录",
+      "widget_open_project": "打开 {title}",
+      "widget_action_open": "打开"
     }
   },
   "SettingDefinitions": [

@@ -1,12 +1,15 @@
+mod widget;
+
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 use wox_plugin::{
-    export_wox_plugin, Context, CopyParams, HttpFetchBatchOption, HttpFetchOption, InitParams,
-    ListDirOption, LogLevel, OpenFolderOption, OpenUrlOption, Query, QueryResponse, QueryResult,
-    QueryResultRestore, QueryResultTail, ReadCacheOption, ReadFileOption,
-    RestoreQueryResultRequest, StatPathOption, WoxApi, WoxImage, WoxPlugin, WriteCacheOption,
+    export_wox_plugin, Context, CopyParams, GetWidgetSnapshotsOption, GetWidgetSnapshotsResult,
+    HttpFetchBatchOption, HttpFetchOption, InitParams, ListDirOption, LogLevel, OpenFolderOption,
+    OpenUrlOption, Query, QueryResponse, QueryResult, QueryResultRestore, QueryResultTail,
+    ReadCacheOption, ReadFileOption, RestoreQueryResultRequest, RunWidgetActionOption,
+    RunWidgetActionResult, StatPathOption, WoxApi, WoxImage, WoxPlugin, WriteCacheOption,
 };
 
 const PROJECTS_INDEX_CACHE_KEY: &str = "projects_index";
@@ -876,6 +879,24 @@ impl WoxPlugin for ProjectsPlugin {
             .collect();
 
         Ok(QueryResponse::from_results(results))
+    }
+
+    fn get_widget_snapshots(
+        &mut self,
+        ctx: &Context,
+        api: &WoxApi,
+        option: GetWidgetSnapshotsOption,
+    ) -> Result<GetWidgetSnapshotsResult, String> {
+        widget::snapshots(ctx, api, option)
+    }
+
+    fn run_widget_action(
+        &mut self,
+        ctx: &Context,
+        api: &WoxApi,
+        option: RunWidgetActionOption,
+    ) -> Result<RunWidgetActionResult, String> {
+        widget::widget_action(ctx, api, option)
     }
 }
 
