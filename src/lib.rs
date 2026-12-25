@@ -1,3 +1,4 @@
+mod action_icons;
 mod widget;
 
 use serde::{Deserialize, Serialize};
@@ -702,7 +703,7 @@ fn build_project_result(
                 }
             }
         })
-        .with_icon(WoxImage::relative_path("images/vscode.svg"))
+        .with_icon(WoxImage::svg(action_icons::EDITOR))
         .with_default(true)
         .with_context_data(context_data.clone()),
         api.action_with_id(ctx, "copy_path", &labels.copy_path, |action_ctx, api, ac| {
@@ -710,7 +711,7 @@ fn build_project_result(
                 api.copy(&action_ctx, CopyParams::text(path));
             }
         })
-        .with_icon(WoxImage::emoji("📋"))
+        .with_icon(WoxImage::svg(action_icons::PATH))
         .with_context_data(context_data.clone()),
         api.action_with_id(
             ctx,
@@ -729,14 +730,14 @@ fn build_project_result(
                 }
             },
         )
-        .with_icon(WoxImage::emoji("🗂️"))
+        .with_icon(WoxImage::svg(action_icons::FOLDER))
         .with_context_data(context_data.clone()),
     ];
 
     if let (Some(provider), Some(_url)) = (project.provider, project.project_url.as_ref()) {
-        let (action_name, icon_path) = match provider {
-            GitProvider::GitHub => (&labels.open_in_github, "images/github.svg"),
-            GitProvider::GitLab => (&labels.open_in_gitlab, "images/gitlab.svg"),
+        let action_name = match provider {
+            GitProvider::GitHub => &labels.open_in_github,
+            GitProvider::GitLab => &labels.open_in_gitlab,
         };
         actions.push(
             api.action_with_id(ctx, "open_project_page", action_name, |action_ctx, api, ac| {
@@ -747,7 +748,7 @@ fn build_project_result(
                     }
                 }
             })
-            .with_icon(WoxImage::relative_path(icon_path))
+            .with_icon(WoxImage::svg(action_icons::OPEN))
             .with_hotkey(platform_open_url_hotkey())
             .with_context_data(context_data),
         );
